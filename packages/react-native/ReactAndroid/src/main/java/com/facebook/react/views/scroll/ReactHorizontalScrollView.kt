@@ -1177,7 +1177,11 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     }
     if (momentumEndPending) {
       momentumEndPending = false
-      ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+      if (!dragging) {
+        ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+        ReactScrollViewHelper.notifyUserDrivenScrollEnded(this)
+        disableFpsListener()
+      }
     }
   }
 

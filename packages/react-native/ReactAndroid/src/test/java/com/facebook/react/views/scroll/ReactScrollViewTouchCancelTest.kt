@@ -197,9 +197,39 @@ class ReactScrollViewTouchCancelTest(private val kind: String) {
     touch(MotionEvent.ACTION_UP)
 
     assertThat(events.count { it == ScrollEventType.MOMENTUM_END }).isEqualTo(1)
+    verify(fpsListener).disable(PERF_TAG)
+    verify(scrollEndedListener).onScrollEnded(view)
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
     assertThat(events.count { it == ScrollEventType.MOMENTUM_BEGIN }).isEqualTo(1)
     assertThat(events.count { it == ScrollEventType.MOMENTUM_END }).isEqualTo(1)
+  }
+
+  @Test
+  fun dragThatCatchesFlingDoesNotEmitMomentumEndMidDrag() {
+    setSendMomentumEvents(true)
+    startDragging()
+    touch(MotionEvent.ACTION_UP)
+    events.clear()
+
+    val down = MotionEvent.obtain(0L, 48L, MotionEvent.ACTION_DOWN, 50f, 20f, 0)
+    try {
+      beginDrag(down)
+      view.onTouchEvent(down)
+    } finally {
+      down.recycle()
+    }
+    assertThat(events).containsExactly(ScrollEventType.BEGIN_DRAG)
+
+    touch(MotionEvent.ACTION_UP)
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+
+    assertThat(events)
+        .containsExactly(
+            ScrollEventType.BEGIN_DRAG,
+            ScrollEventType.END_DRAG,
+            ScrollEventType.MOMENTUM_BEGIN,
+            ScrollEventType.MOMENTUM_END,
+        )
   }
 
   @Test

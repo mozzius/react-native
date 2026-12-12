@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<7fcb84f5539ef249af6c97ee4d6c93a9>>
+ * @generated SignedSource<<02801cd0d1f273d8e09e59eda92f4a5e>>
  */
 
 /**
@@ -894,10 +894,14 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
       postTouchRunnable = null
       getFlingAnimator().cancel()
     }
-    // A touch that doesn't become a drag won't emit a new begin/end pair, so end this one now.
     if (momentumEndPending) {
       momentumEndPending = false
-      ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+      // A drag emits its own begin/end pair. Any other touch won't, so finish this fling now.
+      if (!dragging) {
+        ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+        ReactScrollViewHelper.notifyUserDrivenScrollEnded(this)
+        disableFpsListener()
+      }
     }
   }
 

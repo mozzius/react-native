@@ -886,10 +886,14 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
       postTouchRunnable = null
       getFlingAnimator().cancel()
     }
-    // A touch that doesn't become a drag won't emit a new begin/end pair, so end this one now.
     if (momentumEndPending) {
       momentumEndPending = false
-      ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+      // A drag emits its own begin/end pair. Any other touch won't, so finish this fling now.
+      if (!dragging) {
+        ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
+        ReactScrollViewHelper.notifyUserDrivenScrollEnded(this)
+        disableFpsListener()
+      }
     }
   }
 
