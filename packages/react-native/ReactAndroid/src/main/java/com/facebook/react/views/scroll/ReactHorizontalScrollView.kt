@@ -162,6 +162,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
   private var dragging = false
   private var pagingEnabled = false
   private var postTouchRunnable: Runnable? = null
+  private var momentumEndPending = false
   private var sendMomentumEvents = false
   private var scrollPerfTag: String? = null
   private var endBackground: Drawable? = null
@@ -267,6 +268,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
     dragging = false
     pagingEnabled = false
     postTouchRunnable = null
+    momentumEndPending = false
     _removeClippedSubviews = false
     scrollEnabled = true
     sendMomentumEvents = false
@@ -1107,6 +1109,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
     if (sendMomentumEvents) {
       ReactScrollViewHelper.emitScrollMomentumBeginEvent(this, velocityX, velocityY)
+      momentumEndPending = true
     }
 
     activelyScrolling = false
@@ -1139,7 +1142,8 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
 
               if (stableFrames >= 3) {
                 postTouchRunnable = null
-                if (sendMomentumEvents) {
+                if (momentumEndPending) {
+                  momentumEndPending = false
                   ReactScrollViewHelper.emitScrollMomentumEndEvent(this@ReactHorizontalScrollView)
                 }
                 // Kotlin name is notifyUserDrivenScrollEnded; the _internal suffix is
@@ -1170,6 +1174,13 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
       removeCallbacks(postTouchRunnable)
       postTouchRunnable = null
       getFlingAnimator().cancel()
+    }
+    // The removed runnable would have emitted onMomentumScrollEnd. A touch that never becomes a
+    // drag (e.g. one outside the content view, which isn't intercepted) won't emit a new
+    // begin/end pair, so emit the end now or JS will think the scroll view is still animating.
+    if (momentumEndPending) {
+      momentumEndPending = false
+      ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
     }
   }
 
