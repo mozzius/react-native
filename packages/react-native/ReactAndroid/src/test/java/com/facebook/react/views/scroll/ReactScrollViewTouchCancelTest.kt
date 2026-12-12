@@ -193,7 +193,6 @@ class ReactScrollViewTouchCancelTest(private val kind: String) {
     touch(MotionEvent.ACTION_UP)
     assertThat(events.count { it == ScrollEventType.MOMENTUM_BEGIN }).isEqualTo(1)
 
-    // A touch outside the content view isn't intercepted, so it never starts a drag.
     touch(MotionEvent.ACTION_DOWN)
     touch(MotionEvent.ACTION_UP)
 

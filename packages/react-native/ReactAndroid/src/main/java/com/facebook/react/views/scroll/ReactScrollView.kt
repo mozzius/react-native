@@ -886,9 +886,7 @@ constructor(context: Context, private val fpsListener: FpsListener? = null) :
       postTouchRunnable = null
       getFlingAnimator().cancel()
     }
-    // The removed runnable would have emitted onMomentumScrollEnd. A touch that never becomes a
-    // drag (e.g. one outside the content view, which isn't intercepted) won't emit a new
-    // begin/end pair, so emit the end now or JS will think the scroll view is still animating.
+    // A touch that doesn't become a drag won't emit a new begin/end pair, so end this one now.
     if (momentumEndPending) {
       momentumEndPending = false
       ReactScrollViewHelper.emitScrollMomentumEndEvent(this)
